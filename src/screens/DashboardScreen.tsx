@@ -4,7 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../App';
-import { INVENTORY_DATA } from '../data/dummy';
+import { useActiveSession } from '../context/SessionContext';
+import { errorMessage } from '../domain/errors';
+import { describeStock, getStatus } from '../domain/stock';
+import { useItems } from '../hooks/useItems';
+import { addSampleItems } from '../services/items';
+import PrimaryButton from '../components/PrimaryButton';
 import InventoryRow from '../components/InventoryRow';
 import BottomNavBar from '../components/BottomNavBar';
 import { Svg, Polyline, Circle, Text as SvgText } from 'react-native-svg';
@@ -20,6 +25,24 @@ export default function DashboardScreen({ navigation }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [chartFilter, setChartFilter] = useState('6 Bln');
+  const session = useActiveSession();
+  const { items, loading, error } = useItems();
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const isOwner = session?.role === 'owner';
+
+  const handleSamples = async () => {
+    if (!session) return;
+    setAdding(true);
+    setAddError(null);
+    try {
+      await addSampleItems(session.storeId, session.user.uid);
+    } catch (e) {
+      setAddError(errorMessage(e));
+    } finally {
+      setAdding(false);
+    }
+  };
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -28,8 +51,8 @@ export default function DashboardScreen({ navigation }: Props) {
     }, 1000);
   }, []);
 
-  const filteredInventory = INVENTORY_DATA.filter((item) => 
-    item.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredInventory = items.filter((item) =>
+    item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const chartData = [
@@ -69,8 +92,8 @@ export default function DashboardScreen({ navigation }: Props) {
             <MaterialIcons name="storefront" size={28} color="#34d399" />
           </View>
           <View>
-            <Text className="text-white font-bold text-lg">Toko Makmur Sentosa</Text>
-            <Text className="text-slate-400 text-xs">Jln. Raya Krukut No. 14</Text>
+            <Text className="text-white font-bold text-lg">{session?.storeName}</Text>
+            <Text className="text-slate-400 text-xs">{isOwner ? 'Pemilik' : 'Kasir'}: {session?.name}</Text>
           </View>
         </View>
 
@@ -165,9 +188,11 @@ export default function DashboardScreen({ navigation }: Props) {
               <Text className="text-slate-900 font-bold text-lg">Pantau Stok</Text>
               <Text className="text-slate-400 text-xs mt-1">Status barang di gudang</Text>
             </View>
-            <TouchableOpacity>
-              <Text className="text-emerald-600 font-bold text-xs">Lihat Semua</Text>
-            </TouchableOpacity>
+            {isOwner && (
+              <TouchableOpacity onPress={() => navigation.navigate('ItemForm', {})}>
+                <Text className="text-emerald-600 font-bold text-xs">+ Tambah barang</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-3 h-11 mb-4">
@@ -186,24 +211,37 @@ export default function DashboardScreen({ navigation }: Props) {
             )}
           </View>
 
-          {filteredInventory.length > 0 ? (
-            filteredInventory.map((item) => (
-              <InventoryRow 
-                key={item.id}
-                icon={item.icon as keyof typeof MaterialIcons.glyphMap} 
-                title={item.title} 
-                desc={item.desc} 
-                status={item.status as 'AMAN' | 'MENIPIS' | 'HABIS'} 
-                isCritical={item.isCritical} 
-                onPress={() => navigation.navigate('Detail', { id: item.id })} 
-              />
-            ))
+          {loading || error ? (
+            <Text className={`py-6 text-center text-sm font-bold ${error ? 'text-rose-600' : 'text-slate-400'}`}>
+              {error ?? 'Memuat stok... periksa internet jika lama.'}
+            </Text>
+          ) : filteredInventory.length > 0 ? (
+            filteredInventory.map((item) => {
+              const status = getStatus(item.quantity, item.minStock);
+              return (
+                <InventoryRow
+                  key={item.id}
+                  icon={item.icon as keyof typeof MaterialIcons.glyphMap}
+                  title={item.name}
+                  desc={describeStock(item.quantity, item.unit)}
+                  status={status}
+                  isCritical={status !== 'AMAN'}
+                  onPress={() => navigation.navigate('Detail', { id: item.id })}
+                />
+              );
+            })
           ) : (
-            <View className="py-6 items-center justify-center">
-              <Text className="text-slate-400 text-sm font-bold">Barang tidak ditemukan</Text>
+            <View className="py-6 items-center justify-center gap-3">
+              <Text className="text-slate-400 text-sm font-bold">
+                {items.length === 0 ? 'Belum ada barang' : 'Barang tidak ditemukan'}
+              </Text>
+              {isOwner && items.length === 0 && (
+                <PrimaryButton title="Isi 3 barang contoh" variant="secondary" loading={adding} onPress={handleSamples} />
+              )}
+              {addError && <Text className="text-rose-600 text-xs font-bold">{addError}</Text>}
             </View>
           )}
-          
+
         </View>
       </ScrollView>
 

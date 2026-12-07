@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function storePath(s) { return /databases/$(database)/documents/stores/$(s); }
+    function memberPath(s) { return /databases/$(database)/documents/stores/$(s)/members/$(request.auth.uid); }
+    function codePath(c) { return /databases/$(database)/documents/storeCodes/$(c); }
+    function isOwner(s) { return signedIn() && get(storePath(s)).data.ownerId == request.auth.uid; }
+    function isActive(s) {
+      return signedIn() && exists(memberPath(s)) && get(memberPath(s)).data.status == 'active';
+    }
+
+    match /users/{uid} {
+      allow get, create, update: if isSelf(uid);
+    }
+
+    match /storeCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['storeId'])
+        && getAfter(storePath(request.resource.data.storeId)).data.ownerId == request.auth.uid
+        && getAfter(storePath(request.resource.data.storeId)).data.joinCode == code;
+    }
+
+    match /stores/{storeId} {
+      allow get: if signedIn() && (resource.data.ownerId == request.auth.uid || isActive(storeId));
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && getAfter(codePath(request.resource.data.joinCode)).data.storeId == storeId;
+
+      match /members/{uid} {
+        allow get: if isSelf(uid) || isOwner(storeId);
+        allow list: if isOwner(storeId);
+        allow create: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'joinCode'])
+          && request.resource.data.name is string
+          && request.resource.data.email == request.auth.token.email
+          && (
+            (request.resource.data.role == 'owner'
+              && request.resource.data.status == 'active'
+              && getAfter(storePath(storeId)).data.ownerId == request.auth.uid)
+            ||
+            (request.resource.data.role == 'cashier'
+              && request.resource.data.status == 'pending'
+              && get(codePath(request.resource.data.joinCode)).data.storeId == storeId)
+          );
+        allow update: if isOwner(storeId)
+          && resource.data.role == 'cashier'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'active';
+        allow delete: if isOwner(storeId) && uid != request.auth.uid;
+      }
+
+      match /items/{itemId} {
+        function validItem() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'sku', 'unit', 'icon', 'quantity', 'minStock', 'price', 'updatedAt', 'updatedBy'])
+            && d.name is string && d.name.size() > 0
+            && d.sku is string && d.unit is string && d.icon is string
+            && d.quantity is int && d.quantity >= 0
+            && d.minStock is int && d.minStock >= 0
+            && d.price is int && d.price >= 0
+            && d.updatedAt == request.time
+            && d.updatedBy == request.auth.uid;
+        }
+
+        allow read: if isActive(storeId);
+        allow create: if isOwner(storeId) && validItem();
+        allow delete: if isOwner(storeId);
+        allow update: if validItem() && (
+          isOwner(storeId)
+          || (isActive(storeId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'updatedAt', 'updatedBy']))
+        );
+      }
+    }
+  }
+}

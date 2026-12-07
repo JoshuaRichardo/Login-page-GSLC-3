@@ -5,6 +5,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../App';
 import BottomNavBar from '../components/BottomNavBar';
+import { useActiveSession } from '../context/SessionContext';
+import { logout } from '../services/auth';
 
 type SettingsScreenNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -13,6 +15,8 @@ interface Props {
 }
 
 export default function SettingsScreen({ navigation }: Props) {
+  const session = useActiveSession();
+
   const handleLogout = () => {
     Alert.alert(
       "Keluar Akun",
@@ -22,7 +26,7 @@ export default function SettingsScreen({ navigation }: Props) {
         { 
           text: "Keluar", 
           style: "destructive",
-          onPress: () => navigation.replace('Login')
+          onPress: () => { logout(); }
         }
       ]
     );
@@ -43,13 +47,22 @@ export default function SettingsScreen({ navigation }: Props) {
             <MaterialIcons name="person" size={32} color="#059669" />
           </View>
           <View className="flex-1">
-            <Text className="text-lg font-bold text-slate-900">Kasir UMKM</Text>
-            <Text className="text-slate-500 text-sm">kasir@tokomakmur.com</Text>
+            <Text className="text-lg font-bold text-slate-900">{session?.name}</Text>
+            <Text className="text-slate-500 text-sm">{session?.user.email}</Text>
           </View>
-          <TouchableOpacity className="p-2 bg-slate-50 rounded-full border border-slate-200">
-            <MaterialIcons name="edit" size={18} color="#64748b" />
-          </TouchableOpacity>
         </View>
+
+        {session?.role === 'owner' && (
+          <View className="bg-white rounded-2xl border border-slate-200 mb-6 p-4">
+            <Text className="text-slate-500 font-bold text-[11px] tracking-wider">KODE TOKO</Text>
+            <Text selectable className="text-2xl font-extrabold text-slate-900 tracking-widest mt-1">{session.joinCode}</Text>
+            <Text className="text-slate-400 text-xs mt-1">Berikan ke kasir saat mereka mendaftar.</Text>
+            <TouchableOpacity className="flex-row items-center justify-between mt-4" onPress={() => navigation.navigate('Members')}>
+              <Text className="text-emerald-700 font-bold">Anggota toko</Text>
+              <MaterialIcons name="chevron-right" size={20} color="#059669" />
+            </TouchableOpacity>
+          </View>
+        )}
 
         <Text className="text-slate-500 font-bold text-[11px] tracking-wider mb-2 ml-2">PREFERENSI APLIKASI</Text>
         

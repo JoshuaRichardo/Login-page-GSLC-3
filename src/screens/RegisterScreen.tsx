@@ -15,11 +15,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import FormField from '../components/FormField';
+import { useSetup } from '../context/SessionContext';
+import { register } from '../services/auth';
+import { createStore, joinStore } from '../services/store';
+import { errorMessage } from '../domain/errors';
 
 type RootStackParamList = {
   Login: undefined;
   Register: undefined;
-  Dashboard: undefined;
 };
 
 type RegisterScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Register'>;
@@ -29,25 +33,38 @@ interface Props {
 }
 
 export default function RegisterScreen({ navigation }: Props) {
-  const [phone, setPhone] = useState<string>('');
-  const [storeName, setStoreName] = useState<string>('');
-  const [pin, setPin] = useState<string>('');
-  const [showPin, setShowPin] = useState<boolean>(false);
+  const { runSetup } = useSetup();
+  const [role, setRole] = useState<'owner' | 'cashier'>('owner');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [storeName, setStoreName] = useState('');
+  const [code, setCode] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const [focusedInput, setFocusedInput] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const isFormValid =
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
+    password.length >= 6 &&
+    (role === 'owner' ? storeName.trim().length > 0 : code.trim().length > 0);
 
-  const isFormValid = phone.length > 8 && storeName.trim().length > 0 && pin.length === 6;
-
-  const handleRegister = () => {
-    if (!isFormValid) return;
+  const handleRegister = async () => {
+    if (!isFormValid || isLoading) return;
     Keyboard.dismiss();
     setIsLoading(true);
-
-    setTimeout(() => {
+    setError(null);
+    try {
+      // Bila toko gagal disimpan setelah akun jadi, layar "belum punya toko" menampilkan pesannya.
+      await runSetup(async () => {
+        const user = await register(name, email, password);
+        if (role === 'owner') await createStore(user, name, storeName);
+        else await joinStore(user, name, code);
+      });
+    } catch (e) {
+      setError(errorMessage(e));
       setIsLoading(false);
-      navigation.replace('Dashboard');
-    }, 1200);
+    }
   };
 
   return (
@@ -80,65 +97,41 @@ export default function RegisterScreen({ navigation }: Props) {
               <View className="w-16 h-16 rounded-2xl bg-emerald-600 flex items-center justify-center shadow-md mb-4 -rotate-3">
                 <MaterialIcons name="storefront" size={36} color="white" />
               </View>
-              <Text className="font-extrabold text-3xl text-slate-900 tracking-tight mb-2">Buka Tokomu</Text>
+              <Text className="font-extrabold text-3xl text-slate-900 tracking-tight mb-2">Buat Akun</Text>
               <Text className="text-slate-500 text-[13px] leading-relaxed pr-5">
-                Hanya butuh 3 info dasar untuk mulai mencatat kasir dan kelola stok pertamamu.
+                Pemilik membuat toko baru. Kasir bergabung dengan kode dari pemilik.
               </Text>
             </View>
 
             <View className="flex-col gap-5">
-
-              <View className="flex-col gap-1.5">
-                <Text className="text-[11px] font-bold text-slate-700 ml-1">Nomor HP (WhatsApp)</Text>
-                <View className={`flex-row items-center rounded-2xl h-14 border bg-white transition-colors ${focusedInput === 'phone' ? 'border-emerald-500 shadow-sm' : 'border-slate-200'}`}>
-                  <View className="px-4">
-                    <MaterialIcons name="phone" size={20} color={focusedInput === 'phone' ? '#059669' : '#94a3b8'} />
-                  </View>
-                  <TextInput
-                    className="flex-1 h-full bg-transparent pr-4 text-[14px] text-slate-900 font-bold tracking-wide"
-                    value={phone} onChangeText={setPhone} keyboardType="phone-pad"
-                    onFocus={() => setFocusedInput('phone')} onBlur={() => setFocusedInput(null)}
-                    placeholder="Contoh: 081234567890" placeholderTextColor="#cbd5e1"
-                  />
-                </View>
-              </View>
-
-              <View className="flex-col gap-1.5">
-                <Text className="text-[11px] font-bold text-slate-700 ml-1">Nama Toko / Warung</Text>
-                <View className={`flex-row items-center rounded-2xl h-14 border bg-white transition-colors ${focusedInput === 'store' ? 'border-emerald-500 shadow-sm' : 'border-slate-200'}`}>
-                  <View className="px-4">
-                    <MaterialIcons name="store" size={20} color={focusedInput === 'store' ? '#059669' : '#94a3b8'} />
-                  </View>
-                  <TextInput
-                    className="flex-1 h-full bg-transparent pr-4 text-[14px] text-slate-900 font-bold"
-                    value={storeName} onChangeText={setStoreName}
-                    onFocus={() => setFocusedInput('store')} onBlur={() => setFocusedInput(null)}
-                    placeholder="Contoh: Warung Makmur" placeholderTextColor="#cbd5e1"
-                  />
-                </View>
-              </View>
-
-              <View className="flex-col gap-1.5">
-                <View className="flex-row justify-between items-center ml-1 pr-2">
-                  <Text className="text-[11px] font-bold text-slate-700">Buat PIN Akses (6 Angka)</Text>
-                  <Text className="text-[9px] font-extrabold text-slate-400">RAHASIA</Text>
-                </View>
-                <View className={`relative flex-row items-center rounded-2xl h-14 border bg-white transition-colors ${focusedInput === 'pin' ? 'border-emerald-500 shadow-sm' : 'border-slate-200'}`}>
-                  <View className="px-4">
-                    <MaterialIcons name="lock" size={20} color={focusedInput === 'pin' ? '#059669' : '#94a3b8'} />
-                  </View>
-                  <TextInput
-                    className="flex-1 h-full bg-transparent pr-12 text-lg tracking-[0.3em] font-black text-slate-900"
-                    secureTextEntry={!showPin} value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={6}
-                    onFocus={() => setFocusedInput('pin')} onBlur={() => setFocusedInput(null)}
-                    placeholder="••••••" placeholderTextColor="#cbd5e1"
-                  />
-                  <TouchableOpacity className="absolute right-4" onPress={() => setShowPin(!showPin)}>
-                    <MaterialIcons name={showPin ? "visibility" : "visibility-off"} size={22} color="#94a3b8" />
+              <View className="flex-row bg-slate-100 rounded-xl p-1">
+                {(['owner', 'cashier'] as const).map((option) => (
+                  <TouchableOpacity
+                    key={option}
+                    onPress={() => setRole(option)}
+                    className={`flex-1 h-10 rounded-lg items-center justify-center ${role === option ? 'bg-white' : ''}`}
+                  >
+                    <Text className={`text-xs font-extrabold ${role === option ? 'text-slate-900' : 'text-slate-400'}`}>
+                      {option === 'owner' ? 'Pemilik' : 'Kasir'}
+                    </Text>
                   </TouchableOpacity>
-                </View>
+                ))}
               </View>
-
+              <FormField label="Nama kamu" value={name} onChangeText={setName} placeholder="Contoh: Bu Haryanto" />
+              {role === 'owner' ? (
+                <FormField label="Nama Toko / Warung" value={storeName} onChangeText={setStoreName} placeholder="Contoh: Warung Makmur" />
+              ) : (
+                <FormField label="Kode toko" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="Minta ke pemilik toko" />
+              )}
+              <FormField
+                label="Email" value={email} onChangeText={setEmail} placeholder="nama@email.com"
+                keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+              />
+              <FormField
+                label="Password (minimal 6 karakter)" value={password} onChangeText={setPassword}
+                secureTextEntry autoCapitalize="none" placeholder="••••••"
+              />
+              {error && <Text className="text-rose-600 text-[12px] font-bold">{error}</Text>}
             </View>
 
             <View className="mt-8 mb-10">

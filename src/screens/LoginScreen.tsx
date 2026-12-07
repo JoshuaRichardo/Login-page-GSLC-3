@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { 
   View, Text, TextInput, TouchableOpacity, StatusBar, 
   ScrollView, KeyboardAvoidingView, Platform, 
-  TouchableWithoutFeedback, Keyboard, ActivityIndicator 
+  TouchableWithoutFeedback, Keyboard, ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { login, resetPassword } from '../services/auth';
+import { errorMessage } from '../domain/errors';
 
 type LoginScreenNavigationProp = NativeStackNavigationProp<{
   Login: undefined;
-  Dashboard: undefined;
   Register: undefined;
 }, 'Login'>;
 
@@ -19,26 +20,40 @@ interface Props {
 }
 
 export default function LoginScreen({ navigation }: Props) {
-  const [username, setUsername] = useState<string>('0812-9844-8821');
-  const [password, setPassword] = useState<string>('882104');
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(true);
-  const [focusedInput, setFocusedInput] = useState<'username' | 'pin' | null>(null);
+  const [focusedInput, setFocusedInput] = useState<'email' | 'password' | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const handleLogin = () => {
+  const canSubmit = email.trim().length > 0 && password.length > 0 && !isLoading;
+
+  const handleLogin = async () => {
+    if (!canSubmit) return;
     Keyboard.dismiss();
     setIsLoading(true);
-    
-    setTimeout(() => {
+    setMessage(null);
+    try {
+      await login(email, password);
+      // Navigasi berpindah otomatis mengikuti status sesi.
+    } catch (e) {
+      setMessage({ text: errorMessage(e), ok: false });
       setIsLoading(false);
-      navigation.replace('Dashboard');
-    }, 1000);
+    }
   };
 
-  const setQuickProfile = (user: string, pass: string) => {
-    setUsername(user);
-    setPassword(pass);
+  const handleReset = async () => {
+    if (!email.trim()) {
+      setMessage({ text: 'Isi email dulu, lalu tekan Lupa password.', ok: false });
+      return;
+    }
+    try {
+      await resetPassword(email);
+      setMessage({ text: 'Jika email terdaftar, tautan reset sudah dikirim.', ok: true });
+    } catch (e) {
+      setMessage({ text: errorMessage(e), ok: false });
+    }
   };
 
   return (
@@ -78,13 +93,6 @@ export default function LoginScreen({ navigation }: Props) {
                   <Text className="text-slate-400 text-[11px] mt-1 leading-relaxed">Cepat, akurat, dan dirancang untuk layar sentuh kasir harian.</Text>
                 </View>
 
-                <View className="flex-row items-center gap-1.5 bg-slate-800/80 rounded-lg px-3 py-2 self-start border border-slate-700 mt-1">
-                  <MaterialIcons name="storefront" size={14} color="#34d399" />
-                  <Text className="text-[11px] font-bold text-slate-200">Mode Demo: Makmur Sentosa</Text>
-                  <View className="bg-emerald-600 px-1.5 py-0.5 rounded ml-1 shadow-sm">
-                    <Text className="text-[9px] font-bold text-white">W-8821</Text>
-                  </View>
-                </View>
               </View>
             </View>
 
@@ -99,44 +107,46 @@ export default function LoginScreen({ navigation }: Props) {
               <View className="flex-col gap-4">
                 <View className="flex-col gap-1.5">
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-[11px] font-bold text-slate-700">Nomor HP atau ID Kasir</Text>
+                    <Text className="text-[11px] font-bold text-slate-700">Email</Text>
                     <Text className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Wajib</Text>
                   </View>
-                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'username' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
+                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'email' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
                     <View className="absolute left-3.5">
-                      <MaterialIcons name="badge" size={22} color={focusedInput === 'username' ? '#059669' : '#94a3b8'} />
+                      <MaterialIcons name="email" size={22} color={focusedInput === 'email' ? '#059669' : '#94a3b8'} />
                     </View>
                     <TextInput 
                       className="flex-1 h-full bg-transparent pl-12 pr-4 text-[13px] text-slate-900 font-bold"
-                      value={username}
-                      onChangeText={setUsername}
-                      onFocus={() => setFocusedInput('username')}
+                      value={email}
+                      onChangeText={setEmail}
+                      onFocus={() => setFocusedInput('email')}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
                       onBlur={() => setFocusedInput(null)}
-                      placeholder="0812-3456-7890"
+                      placeholder="nama@email.com"
                       placeholderTextColor="#94a3b8"
                     />
                   </View>
                 </View>
 
-                {/* Input Password */}
                 <View className="flex-col gap-1.5">
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-[11px] font-bold text-slate-700">PIN Akses Toko (6 Digit)</Text>
-                    <Text className="text-[9px] font-extrabold text-emerald-600 uppercase tracking-wider">Tersimpan</Text>
+                    <Text className="text-[11px] font-bold text-slate-700">Password</Text>
                   </View>
-                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'pin' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
+                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'password' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
                     <View className="absolute left-3.5">
-                      <MaterialIcons name="pin" size={22} color={focusedInput === 'pin' ? '#059669' : '#94a3b8'} />
+                      <MaterialIcons name="lock" size={22} color={focusedInput === 'password' ? '#059669' : '#94a3b8'} />
                     </View>
                     <TextInput 
-                      className="flex-1 h-full bg-transparent pl-12 pr-12 text-lg tracking-[0.25em] font-black text-slate-900"
+                      className="flex-1 h-full bg-transparent pl-12 pr-12 text-[13px] font-bold text-slate-900"
                       secureTextEntry={!showPassword}
                       value={password}
                       onChangeText={setPassword}
-                      onFocus={() => setFocusedInput('pin')}
+                      onFocus={() => setFocusedInput('password')}
                       onBlur={() => setFocusedInput(null)}
-                      placeholder="••••••"
-                      keyboardType="number-pad"
+                      placeholder="Minimal 6 karakter"
+                      autoCapitalize="none"
+                      onSubmitEditing={handleLogin}
                       placeholderTextColor="#94a3b8"
                     />
                     <TouchableOpacity 
@@ -148,20 +158,17 @@ export default function LoginScreen({ navigation }: Props) {
                   </View>
                 </View>
 
-                <View className="flex-row justify-between items-center mt-1 px-1">
-                  <TouchableOpacity 
-                    className="flex-row items-center gap-2 active:opacity-70"
-                    onPress={() => setRememberMe(!rememberMe)}
-                  >
-                    <View className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${rememberMe ? 'bg-emerald-600 border-emerald-600' : 'bg-transparent border-slate-300'}`}>
-                      {rememberMe && <MaterialIcons name="check" size={14} color="white" />}
-                    </View>
-                    <Text className="text-[11px] font-bold text-slate-600">Ingat Toko Ini</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity className="active:opacity-70">
-                    <Text className="text-[11px] font-extrabold text-emerald-600">Lupa PIN Kasir?</Text>
+                <View className="flex-row justify-end items-center mt-1 px-1">
+                  <TouchableOpacity className="active:opacity-70" onPress={handleReset}>
+                    <Text className="text-[11px] font-extrabold text-emerald-600">Lupa password?</Text>
                   </TouchableOpacity>
                 </View>
+
+                {message && (
+                  <Text className={`text-[12px] font-bold ${message.ok ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {message.text}
+                  </Text>
+                )}
 
                 <TouchableOpacity 
                   onPress={handleLogin}
@@ -188,70 +195,8 @@ export default function LoginScreen({ navigation }: Props) {
 
               </View>
 
-              <View className="flex-row items-center mt-6 mb-4">
-                <View className="flex-1 h-[1px] bg-slate-100" />
-                <Text className="mx-3 text-[9px] font-extrabold text-slate-400 uppercase tracking-widest">Ganti Kasir Cepat</Text>
-                <View className="flex-1 h-[1px] bg-slate-100" />
-              </View>
-
-              <View className="flex-row gap-3">
-                <TouchableOpacity 
-                  onPress={() => setQuickProfile('cashier.budi', '123456')}
-                  className="flex-1 flex-row items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 active:bg-slate-100"
-                >
-                  <View className="w-9 h-9 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center shadow-sm">
-                    <Text className="text-emerald-800 font-black text-xs">B</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[11px] font-bold text-slate-900" numberOfLines={1}>Kasir Budi</Text>
-                    <Text className="text-[9px] font-semibold text-slate-500 mt-0.5">Shift Pagi</Text>
-                  </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                  onPress={() => setQuickProfile('owner.haryanto', '882104')}
-                  className="flex-1 flex-row items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 active:bg-slate-100"
-                >
-                  <View className="w-9 h-9 rounded-full bg-slate-900 flex items-center justify-center shadow-sm border border-slate-700">
-                    <Text className="text-white font-black text-xs">H</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[11px] font-bold text-slate-900" numberOfLines={1}>Bu Haryanto</Text>
-                    <Text className="text-[9px] font-semibold text-slate-500 mt-0.5">Pemilik</Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
             </View>
 
-            <View className="flex-col gap-4 mb-8">
-              
-              <TouchableOpacity 
-                onPress={handleLogin}
-                className="w-full p-4 rounded-2xl bg-white flex-row items-center justify-between border border-slate-200 active:bg-slate-50 shadow-sm"
-              >
-                <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-xl bg-slate-100 items-center justify-center border border-slate-200">
-                    <MaterialIcons name="point-of-sale" size={20} color="#0f172a" />
-                  </View>
-                  <View>
-                    <Text className="text-[13px] font-bold text-slate-900">Akses Dashboard Warung</Text>
-                    <Text className="text-[10px] font-medium text-slate-500 mt-0.5">Buka tanpa login untuk mode audit</Text>
-                  </View>
-                </View>
-                <MaterialIcons name="chevron-right" size={22} color="#94a3b8" />
-              </TouchableOpacity>
-
-              <View className="items-center justify-center py-2 opacity-80">
-                <View className="flex-row items-center gap-1 mb-1">
-                  <MaterialIcons name="verified-user" size={14} color="#059669" />
-                  <Text className="text-[10px] font-bold text-slate-700">Offline-First Engine Siap Sinkron</Text>
-                </View>
-                <Text className="text-[9px] font-medium text-slate-400 text-center tracking-wide">
-                  Terdaftar & Aman untuk Pedagang Mikro Indonesia
-                </Text>
-              </View>
-            </View>
-            
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
