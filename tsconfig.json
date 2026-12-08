@@ -9,7 +9,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "app.d.ts",
+    "types.d.ts",
     "nativewind-env.d.ts"
   ],
   "exclude": [
@@ -17,3 +17,5 @@
     "tests"
   ]
 }
+
+

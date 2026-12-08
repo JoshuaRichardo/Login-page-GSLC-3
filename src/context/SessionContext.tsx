@@ -16,9 +16,7 @@ export type Session =
 
 interface SessionValue {
   session: Session;
-  /** Pesan dari penyimpanan toko yang gagal, ditampilkan di layar berikutnya. */
   notice: string | null;
-  /** Menahan layar selama toko dibuat atau digabungi setelah login. */
   runSetup: (task: () => Promise<void>) => Promise<void>;
 }
 
@@ -26,7 +24,6 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 type Data<T> = { key: string; value: T | null } | null;
 
-/** Mendengarkan satu dokumen. undefined = belum diketahui, null = tidak ada. */
 function useDocument<T>(path: string | null, onError: (error: unknown) => void): T | null | undefined {
   const [data, setData] = useState<Data<T>>(null);
 

@@ -19,3 +19,9 @@ declare module 'react-native-safe-area-context' {
     className?: string;
   }
 }
+
+declare const process: {
+  env: {
+    [key: string]: string | undefined;
+  };
+};
