@@ -138,7 +138,7 @@ export default function RegisterScreen({ navigation }: Props) {
               <TouchableOpacity
                 onPress={handleRegister}
                 disabled={isLoading || !isFormValid}
-                className={`w-full h-14 rounded-2xl flex-row items-center justify-center gap-2 transition-colors ${isLoading || !isFormValid ? 'bg-slate-200' : 'bg-emerald-600 shadow-md active:bg-emerald-700'}`}
+                className={`w-full h-14 rounded-2xl flex-row items-center justify-center gap-2 transition-colors ${isLoading || !isFormValid ? 'bg-slate-200' : 'bg-emerald-600'}`}
               >
                 {isLoading ? (
                   <ActivityIndicator color="white" size="small" />

@@ -149,7 +149,7 @@ export default function DashboardScreen({ navigation }: Props) {
                 <TouchableOpacity 
                   key={filter}
                   onPress={() => setChartFilter(filter)}
-                  className={`px-3 py-1 rounded-md ${chartFilter === filter ? 'bg-white shadow-sm' : ''}`}
+                  className={`px-3 py-1 rounded-md ${chartFilter === filter ? 'bg-white' : ''}`}
                 >
                   <Text className={`text-xs font-bold ${chartFilter === filter ? 'text-slate-900' : 'text-slate-400'}`}>
                     {filter}

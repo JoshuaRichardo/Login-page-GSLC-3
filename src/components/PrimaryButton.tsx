@@ -10,7 +10,7 @@ interface Props {
 }
 
 const STYLES = {
-  primary: ['bg-emerald-600 active:bg-emerald-700', 'text-white'],
+  primary: ['bg-emerald-600', 'text-white'],
   secondary: ['bg-emerald-50 border border-emerald-200', 'text-emerald-700'],
   danger: ['bg-rose-50 border border-rose-200', 'text-rose-600'],
 } as const;

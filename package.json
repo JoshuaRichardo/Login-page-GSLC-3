@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/classnames.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-kasir \"node --test tests/rules.test.mjs\""
   },
   "dependencies": {

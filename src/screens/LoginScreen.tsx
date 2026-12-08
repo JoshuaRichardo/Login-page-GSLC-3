@@ -110,7 +110,7 @@ export default function LoginScreen({ navigation }: Props) {
                     <Text className="text-[11px] font-bold text-slate-700">Email</Text>
                     <Text className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Wajib</Text>
                   </View>
-                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'email' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
+                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'email' ? 'border-emerald-500 bg-white' : 'border-slate-200 bg-slate-50'}`}>
                     <View className="absolute left-3.5">
                       <MaterialIcons name="email" size={22} color={focusedInput === 'email' ? '#059669' : '#94a3b8'} />
                     </View>
@@ -133,7 +133,7 @@ export default function LoginScreen({ navigation }: Props) {
                   <View className="flex-row justify-between items-center">
                     <Text className="text-[11px] font-bold text-slate-700">Password</Text>
                   </View>
-                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'password' ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-slate-50'}`}>
+                  <View className={`relative flex-row items-center rounded-xl h-14 border transition-colors ${focusedInput === 'password' ? 'border-emerald-500 bg-white' : 'border-slate-200 bg-slate-50'}`}>
                     <View className="absolute left-3.5">
                       <MaterialIcons name="lock" size={22} color={focusedInput === 'password' ? '#059669' : '#94a3b8'} />
                     </View>
@@ -173,7 +173,7 @@ export default function LoginScreen({ navigation }: Props) {
                 <TouchableOpacity 
                   onPress={handleLogin}
                   disabled={isLoading}
-                  className={`w-full h-14 rounded-xl flex-row items-center justify-center gap-2 shadow-sm mt-3 ${isLoading ? 'bg-emerald-700' : 'bg-emerald-600 active:bg-emerald-700'}`}
+                  className={`w-full h-14 rounded-xl flex-row items-center justify-center gap-2 shadow-sm mt-3 ${isLoading ? 'bg-emerald-700' : 'bg-emerald-600'}`}
                 >
                   {isLoading ? (
                     <ActivityIndicator color="white" size="small" />
