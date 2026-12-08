@@ -63,7 +63,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const onError = useCallback((e: unknown) => setError(errorMessage(e)), []);
-  // toko bisa ditolak sesaat ketika akses dicabut; status anggota yang menentukan.
   const ignore = useCallback(() => {}, []);
 
   const profile = useDocument<Profile>(user ? `users/${user.uid}` : null, onError);
@@ -118,7 +117,6 @@ export const useSetup = () => {
   return { notice, runSetup };
 };
 
-/** Khusus layar yang hanya tampil untuk anggota aktif. */
 export function useActiveSession() {
   const session = useSession();
   return session.state === 'active' ? session : null;
