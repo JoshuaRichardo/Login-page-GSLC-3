@@ -14,3 +14,8 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function generateJoinCode(random: () => number = Math.random): string {
   return Array.from({ length: 6 }, () => ALPHABET[Math.floor(random() * ALPHABET.length)]).join('');
 }
+
+export function confirmPasswordError(password: string, confirmation: string): string | null {
+  if (confirmation === '' || confirmation === password) return null;
+  return 'Password tidak sama.';
+}

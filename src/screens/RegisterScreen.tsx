@@ -20,6 +20,7 @@ import { useSetup } from '../context/SessionContext';
 import { register } from '../services/auth';
 import { createStore, joinStore } from '../services/store';
 import { errorMessage } from '../domain/errors';
+import { confirmPasswordError } from '../domain/input';
 
 type RootStackParamList = {
   Login: undefined;
@@ -38,15 +39,19 @@ export default function RegisterScreen({ navigation }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [storeName, setStoreName] = useState('');
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const confirmError = confirmPasswordError(password, confirmPassword);
+
   const isFormValid =
     name.trim().length > 0 &&
     email.trim().length > 0 &&
     password.length >= 6 &&
+    confirmPassword === password &&
     (role === 'owner' ? storeName.trim().length > 0 : code.trim().length > 0);
 
   const handleRegister = async () => {
@@ -131,6 +136,11 @@ export default function RegisterScreen({ navigation }: Props) {
                 label="Password (minimal 6 karakter)" value={password} onChangeText={setPassword}
                 secureTextEntry autoCapitalize="none" placeholder="••••••"
               />
+              <FormField
+                label="Konfirmasi Password" value={confirmPassword} onChangeText={setConfirmPassword}
+                secureTextEntry autoCapitalize="none" placeholder="Ketik ulang password"
+              />
+              {confirmError && <Text className="text-rose-600 text-[12px] font-bold">{confirmError}</Text>}
               {error && <Text className="text-rose-600 text-[12px] font-bold">{error}</Text>}
             </View>
 

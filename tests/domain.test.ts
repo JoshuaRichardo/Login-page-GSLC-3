@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getStatus, describeStock, formatRupiah, formatDate, applyDelta, SAMPLE_ITEMS } from '../src/domain/stock.ts';
-import { parseWholeNumber, normalizeCode, generateJoinCode } from '../src/domain/input.ts';
+import { parseWholeNumber, normalizeCode, generateJoinCode, confirmPasswordError } from '../src/domain/input.ts';
 import { errorMessage } from '../src/domain/errors.ts';
 
 test('status', () => {
@@ -44,4 +44,11 @@ test('pesan galat', () => {
   assert.equal(errorMessage(new Error('stock/negative')), 'Stok tidak boleh kurang dari 0.');
   assert.equal(errorMessage({ code: 'permission-denied' }), 'Kamu tidak punya akses untuk ini.');
   assert.equal(errorMessage(null), 'Terjadi kesalahan. Coba lagi.');
+});
+test('konfirmasi password', () => {
+  assert.equal(confirmPasswordError('rahasia1', ''), null);
+  assert.equal(confirmPasswordError('rahasia1', 'rahasia1'), null);
+  assert.equal(confirmPasswordError('rahasia1', 'rahasia2'), 'Password tidak sama.');
+  assert.equal(confirmPasswordError('rahasia1', 'Rahasia1'), 'Password tidak sama.');
+  assert.equal(confirmPasswordError('rahasia1', 'rahasia1 '), 'Password tidak sama.');
 });
